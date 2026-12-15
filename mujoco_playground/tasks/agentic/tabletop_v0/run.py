@@ -57,51 +57,88 @@ from reaf.simulation.torch import flat_scene as build
 
 # pylint: enable=g-import-not-at-top
 
-_MODE = flags.DEFINE_enum("mode", "sim", ["sim", "real"], "Sim or real arm.")
+_FLAGS = flags.FlagValues()
+
+_MODE = flags.DEFINE_enum(
+    "mode", "sim", ["sim", "real"], "Sim or real arm.", flag_values=_FLAGS
+)
 _ROBOT = flags.DEFINE_enum(
-    "robot", "so101", sorted(embodiment.EMBODIMENTS), "Arm embodiment."
+    "robot",
+    "so101",
+    sorted(embodiment.EMBODIMENTS),
+    "Arm embodiment.",
+    flag_values=_FLAGS,
 )
 _AGENT = flags.DEFINE_enum(
-    "agent", "oracle", ["oracle", "bridge", "cli"], "Where plans come from."
+    "agent",
+    "oracle",
+    ["oracle", "bridge", "cli"],
+    "Where plans come from.",
+    flag_values=_FLAGS,
 )
 _TASK = flags.DEFINE_enum(
-    "task", "cube_in_bowl", sorted(agentic_task.TASKS), "Sim task to load."
+    "task",
+    "cube_in_bowl",
+    sorted(agentic_task.TASKS),
+    "Sim task to load.",
+    flag_values=_FLAGS,
 )
 _TASK_PROMPT = flags.DEFINE_string(
-    "task_prompt", "", "Instruction for the agent (defaults to the task's)."
+    "task_prompt",
+    "",
+    "Instruction for the agent (defaults to the task's).",
+    flag_values=_FLAGS,
 )
-_EPISODES = flags.DEFINE_integer("episodes", 1, "Number of episodes.")
+_EPISODES = flags.DEFINE_integer(
+    "episodes", 1, "Number of episodes.", flag_values=_FLAGS
+)
 _MAX_TURNS = flags.DEFINE_integer(
     "max_turns",
     0,
     "Maximum model turns per episode (0 uses backend default: unlimited for"
     " bridge, 20 for cli, 3 for oracle).",
+    flag_values=_FLAGS,
 )
 _EPISODE_LENGTH_SECS = flags.DEFINE_float(
-    "episode_length_secs", 1800.0, "Maximum active episode duration in seconds."
+    "episode_length_secs",
+    1800.0,
+    "Maximum active episode duration in seconds.",
+    flag_values=_FLAGS,
 )
-_VIEWER = flags.DEFINE_bool("viewer", False, "Show the MuJoCo Studio viewer.")
-_HTTP_PORT = flags.DEFINE_integer("http_port", 8081, "Bridge HTTP port.")
+_VIEWER = flags.DEFINE_bool(
+    "viewer", False, "Show the MuJoCo Studio viewer.", flag_values=_FLAGS
+)
+_HTTP_PORT = flags.DEFINE_integer(
+    "http_port", 8081, "Bridge HTTP port.", flag_values=_FLAGS
+)
 _BRIDGE_DIR = flags.DEFINE_string(
-    "bridge_dir", "", "Bridge directory for obs.json and wrist_cam.png."
+    "bridge_dir",
+    "",
+    "Bridge directory for obs.json and wrist_cam.png.",
+    flag_values=_FLAGS,
 )
 _CLI_CMD = flags.DEFINE_string(
-    "cli_cmd", "gemini -p", "Command for --agent=cli."
+    "cli_cmd", "gemini -p", "Command for --agent=cli.", flag_values=_FLAGS
 )
 _VIDEO = flags.DEFINE_string(
-    "video", "", "Optional output path (.mp4 or .gif) to record the rollout."
+    "video",
+    "",
+    "Optional output path (.mp4 or .gif) to record the rollout.",
+    flag_values=_FLAGS,
 )
 _SPEED_SCALE = flags.DEFINE_float(
     "speed_scale",
     0.0,
     "Motion speed multiplier (0 uses mode default: 0.35 for real, 1.0 for"
     " sim; simulation is capped at 5x).",
+    flag_values=_FLAGS,
 )
 _PLAYBACK_SPEED = flags.DEFINE_enum(
     "playback_speed",
     "1",
     ["1", "2", "5", "10", "20", "50", "100"],
     "Simulation viewer playback speed; applies only with --viewer in sim mode.",
+    flag_values=_FLAGS,
 )
 
 _PROMPT_FILE = epath.Path(__file__).parent / "AGENT_PROMPT.md"
@@ -622,4 +659,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+  flags.FLAGS.append_flag_values(_FLAGS)
   app.run(main)
