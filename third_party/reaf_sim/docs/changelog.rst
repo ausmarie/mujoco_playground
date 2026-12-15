@@ -1,0 +1,133 @@
+Changelog
+=========
+
+Upcoming Version (not yet released)
+-----------------------------------
+
+- Added ``enable_grad`` option to :class:`~reaf.simulation.torch.Environment` and
+  :class:`~reaf.simulation.torch.flat_scene.Environment` to preserve PyTorch autograd through
+  :class:`~reaf.simulation.torch.TaskLayer` and custom differentiable :class:`~reaf.simulation.torch.DeviceLayer`
+  implementations (e.g., learned world models).
+
+Version 1.1.0 (November 23, 2026)
+---------------------------------
+
+.. admonition:: Breaking changes
+   :class: attention
+
+   - Removed deprecated DACL/TLL compatibility shims.
+
+.. admonition:: Breaking changes
+   :class: attention
+
+   - :class:`~reaf.simulation.torch.TorchWrapper` ``bind()`` and ``bind_pattern()`` now preserve the element dimension
+     for single-element sequences (e.g., ``(nworld, 1, ...)`` instead of ``(nworld, ...)``).
+
+     **Migration:** Pass a single ``MjStruct`` (``bind(spec)``) to omit the element dimension, or account for the
+     element axis (dim 1) when binding sequences or patterns.
+
+- Added ``backend="optix"`` option to :class:`~reaf.simulation.torch.CameraDevice` for NVIDIA RTX GPU accelerated
+  ray-traced rendering via ``warp-optix``.
+- Added declarative ``curriculum`` support on :class:`~reaf.simulation.torch.flat_scene.Term` with ``global_step``
+  tracking.
+- Added Python 3.14 and PyTorch 2.15 support.
+
+Version 1.0.1 (November 8, 2026)
+--------------------------------
+
+Task Layer
+^^^^^^^^^^
+
+- Added ``on_step`` and ``on_begin_stepping`` lifecycle hooks to :class:`~reaf.simulation.torch.FeatureProducer` and
+  :class:`~reaf.simulation.torch.ObservationSpaceAdapter` so ``produce_features`` and ``observations_from_features``
+  remain side-effect free across partial resets.
+
+- :class:`~reaf.simulation.torch.FunctionalObservationAdapter` now advances history and draws per-step noise in
+  ``on_step`` and ``on_begin_stepping`` (with ``Obs.noise`` sized by ``nworld``); ``apply_noise(op="replace")``
+  returns a copy.
+
+Common Devices
+^^^^^^^^^^^^^^
+
+- Built-in devices now implement :meth:`~reaf.simulation.torch.Device.get_measurements`, and camera devices render in
+  ``on_substep`` and ``on_begin_stepping`` while ``get_measurements`` returns the cached frame without rendering.
+
+Bugs Fixed
+^^^^^^^^^^
+
+- :class:`~reaf.simulation.torch.FunctionalObservationAdapter` no longer pushes a duplicate observation into the
+  history of non-resetting environments on partial resets (or under ``AutoResetMode.NO_SYNC``).
+
+Version 1.0.0 (November 6, 2026)
+--------------------------------
+
+Device Layer
+^^^^^^^^^^^^
+.. admonition:: Breaking changes
+   :class: attention
+
+   - Refactored lifecycle hooks in :class:`~reaf.simulation.torch.Device` and
+     :class:`~reaf.simulation.torch.SubstepMeasurementsProcessor` to separate state updates from measurement reads:
+
+     **Migration:** Move state updates into ``on_substep`` / ``on_step`` / ``on_begin_stepping`` and replace
+     ``get_substep_measurements`` / ``process_substep_measurements`` with
+     :meth:`~reaf.simulation.torch.Device.get_measurements` /
+     :meth:`~reaf.simulation.torch.SubstepMeasurementsProcessor.process_measurements`.
+
+- Refactored lifecycle hooks in :class:`~reaf.simulation.torch.Device`:
+    * ``on_substep`` is triggered after every physics substep
+    * ``on_step`` is triggered on the final physics substep, after ``on_substep`` and before ``get_measurements``.
+    * ``on_begin_stepping`` is triggered after resets, once the state is final.
+    * ``get_measurements`` replaces the now deprecated ``get_substep_measurements``.
+
+- Refactored lifecycle hooks in :class:`~reaf.simulation.torch.SubstepMeasurementsProcessor`:
+    * ``on_substep`` is triggered after every physics substep.
+    * ``on_begin_stepping`` is triggered after resets, once the state is final.
+    * ``process_measurements`` replaces the now deprecated ``process_substep_measurements``.
+
+Task Layer
+^^^^^^^^^^
+
+- Added :class:`~reaf.simulation.torch.MetricProvider`, :class:`~reaf.simulation.torch.FunctionalMetricProvider`, and
+  :class:`~reaf.simulation.torch.flat_scene.Metric` for per-episode metric reductions (``mean``, ``last``, ``max``,
+  ``sum``).
+
+Common Devices
+^^^^^^^^^^^^^^
+.. admonition:: Breaking changes
+   :class: attention
+
+   - Removed ``ActuatorDevice.configure_spec()`` and its ``transmission`` parameter.
+
+     **Migration:** Define actuators in the MJCF or ``MjSpec`` before device initialization;
+     :class:`~reaf.simulation.torch.ActuatorDevice` now infers transmission types from the compiled ``MjModel``.
+
+- Added :class:`~reaf.simulation.torch.TactileDevice` (`mjSENS_TACTILE`) with optional Laplacian smoothing and 2D
+  spatial observation plots in the :mod:`mujoco.studio` viewer.
+
+- Added ``<dcmotor>`` and MIMO actuator support to :class:`~reaf.simulation.torch.TorchWrapper` and
+  :class:`~reaf.simulation.torch.ActuatorDevice`.
+
+- After a reset, every history slot of :class:`~reaf.simulation.torch.ContactSensorDevice` holds the reset reading
+  instead of zeros, and its history also advances while the device is dark.
+
+- After a reset, delayed :class:`~reaf.simulation.torch.StochasticSubstepMeasurements` keys read the reset reading until
+  the delay has passed. Keys without delay apply their bias and latest noise sample to the current reading, and readings
+  pass through until the processor has seen a substep or reset.
+
+Bugs Fixed
+^^^^^^^^^^
+
+- After a partial reset, :class:`~reaf.simulation.torch.DeviceLayer` only refreshes the measurements of the reset
+  environments.
+
+- :class:`~reaf.simulation.torch.ContactSensorDevice` and
+  :class:`~reaf.simulation.torch.StochasticSubstepMeasurements` no longer advance their history and delay buffers for
+  environments that are not reset.
+
+- Features observers and loggers no longer run twice per step when any environment resets.
+
+0.0.1
+-----
+
+Initial open-source release of `reaf-sim` (:mod:`reaf.simulation.torch`).

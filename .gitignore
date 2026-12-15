@@ -1,0 +1,20 @@
+.venv/
+.venv-no-extras/
+.pytest_cache/
+.claude/
+__pycache__/
+*.py[cod]
+# Generated machine-local config (USB serial numbers, calibration).
+/.local/
+MUJOCO_LOG.TXT
+MUJOCO_LOG.txt
+
+# Profiling logs and generated nightly data
+profiling/nightly/
+/tmp/playground_benchmark_logs/
+
+# Documentation
+docs/_build/
+
+# Personal project notes and learning plans.
+/admin/
