@@ -30,6 +30,7 @@ import dataclasses
 import functools
 from typing import Any
 from typing import Literal
+from typing import Protocol
 
 import mujoco
 from mujoco_playground import asset
@@ -146,6 +147,18 @@ class Obj:
     return spec
 
 
+class VisionOracle(Protocol):
+
+  def __call__(
+      self,
+      poses: Mapping[str, Pose],
+      rgb: torch.Tensor | np.ndarray,
+      *,
+      excluded_cubes: frozenset[str] = frozenset(),
+  ) -> Plan:
+    ...
+
+
 @dataclasses.dataclass(frozen=True)
 class Task:
   """A pick-and-place task: scene objects, prompt, success check, oracle."""
@@ -157,9 +170,7 @@ class Task:
   success_params: Mapping[str, Any]
   oracle: Callable[[Mapping[str, Pose]], Plan]
   spawn_xy: Mapping[str, tuple[float, float]] | None = None
-  vision_oracle: (
-      Callable[[Mapping[str, Pose], torch.Tensor | np.ndarray], Plan] | None
-  ) = None
+  vision_oracle: VisionOracle | None = None
 
 
 def _raw_asset_spec(name: str, asset_path: str, scale: float) -> mujoco.MjSpec:
